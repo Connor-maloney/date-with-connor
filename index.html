@@ -10,6 +10,8 @@
 <meta property="og:site_name" content="wassup">
 <meta name="twitter:title" content="wassup">
 <meta name="twitter:description" content="wassup">
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -458,6 +460,7 @@
   }
   .splash-inner {
     position: relative; z-index: 2;
+    margin-top: -19dvh;   /* lift "Hey Krate." + sound prompt into the sky, above Michael on the RV roof */
     display: flex; flex-direction: column;
     align-items: center; gap: 28px;
     padding: 20px;
@@ -641,8 +644,8 @@
   .btn-saturday { position: relative; z-index: 1; }
 
   /* victory */
-  .victory-kevin   { left: 60%; bottom: calc(100% - 0.40 * var(--ah)); z-index: 3; --ah: clamp(72px, 20vw, 100px); }
-  .victory-stanley { left: 3%; bottom: calc(100% - 0.36 * var(--ah)); top: auto; z-index: 3; --ah: clamp(72px, 20vw, 100px); }
+  .victory-kevin   { left: 60%; bottom: calc(100% - 0.18 * var(--ah)); z-index: 3; --ah: clamp(72px, 20vw, 100px); }   /* seated on the outer yellow border */
+  .victory-stanley { left: 3%; bottom: calc(100% - 0.22 * var(--ah)); top: auto; z-index: 3; --ah: clamp(72px, 20vw, 100px); }   /* seated on the outer yellow border */
   .victory-angela  { left: calc(100% - 0.42 * var(--ah)); top: 22%; z-index: -1; --ah: clamp(80px, 22vw, 110px); }
   .contact-box { z-index: 2; }
   .victory-gus { position: absolute; left: 4vw; bottom: 2dvh; z-index: 6; --ah: clamp(90px, 26vw, 120px); }
@@ -658,7 +661,10 @@
     .btn-slot { width: auto; max-width: none; }
     .btn-slot .fight-btn { width: auto; min-width: 200px; padding-left: 52px; padding-right: 52px; }
     .splash-michael { --ah: 150px; }
-    .start-anchor { margin-top: 170px; }
+    .start-anchor { margin-top: calc(222px + 13dvh); }   /* keeps TAP TO START + Creed at the RV door, where they were before */
+    /* nudge the title + sound prompt further up into the sky (transform leaves TAP TO START / Creed in place) */
+    .splash-title { transform: translateY(-18px); }
+    .splash-sub { transform: translateY(-34px); }
     .splash-creed { --ah: 112px; }
     .splash-heisenberg, .splash-jane { --ah: 180px; bottom: 4dvh; }
     .main-jim { --ah: 92px; }
@@ -676,6 +682,13 @@
     .victory-gus { --ah: 200px; }
     .victory-jesse { --ah: 200px; }
     .main-dwight { --pace: 300px; }
+  }
+
+  /* phones in landscape: short screens, keep "Hey Krate." + sound prompt on screen */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .splash-inner { margin-top: 0; }
+    .splash-title, .splash-sub { transform: none; }
+    .start-anchor { margin-top: 170px; }
   }
 
   /* ── MOBILE PORTRAIT: balanced vertical rhythm, RV + chairs in frame ── */
@@ -699,7 +712,8 @@
     .fight-btn { padding: 18px 20px; font-size: 11px; }
 
     #splash { flex-direction: column; justify-content: flex-start; }
-    .splash-inner { margin-top: 24dvh; }
+    .splash-inner { margin-top: 11dvh; }   /* lift "Hey Krate." into the sky, clear of Michael on the RV roof */
+    .start-anchor { margin-top: calc(clamp(64px, 9dvh, 96px) + 13dvh); }   /* keep TAP TO START + Creed at the RV door, where they were before */
 
     #victory { justify-content: flex-start; padding-bottom: 0; }
     .victory-content { flex: 1 0 auto; min-height: 100dvh; justify-content: flex-start; }
@@ -718,7 +732,8 @@
     .choose-label { margin: 1.2dvh auto 1dvh; }
     .friday-slot { margin-top: 6dvh; }
     .fight-btn { padding: 13px 18px; }
-    .splash-inner { margin-top: 20dvh; }
+    .splash-inner { margin-top: 8dvh; }
+    .start-anchor { margin-top: calc(clamp(64px, 9dvh, 96px) + 12dvh); }
     .victory-title { margin-top: 3dvh; }
     .contact-box { margin-top: 11dvh; }
     .main-pam { --ah: 66px; }
@@ -729,11 +744,15 @@
 <body>
 
 
+<!-- Hidden YouTube player -->
+<div id="yt-player" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;"></div>
+
 <!-- PRESS START splash -->
 <div id="splash" onclick="startGame()">
   <div class="splash-border"></div>
   <div class="splash-inner">
     <div class="splash-title">Hey Krate.</div>
+    <div class="splash-sub">🔊 Turn your sound on</div>
     <div class="start-anchor">
       <div class="splash-press"><span>▶</span><span>TAP TO START</span><span>◀</span></div>
       <div class="actor splash-creed" aria-hidden="true" style="--fw:97;--fh:204;--n:6;--dur:3.6s"><div class="mover"><span class="sprite"><img src="assets/sprites/office-creed-peek-sheet.png" alt=""></span></div></div>
@@ -897,11 +916,88 @@
   }
 
 
-  function startGame() {
+  // YouTube IFrame API
+  const VIDEO_ID = 'gG_dA32oH44';
+  let ytPlayer;
+
+  const SONG_START = 20;
+  let songStarted = false;     // user has tapped TAP TO START
+  let songPrebuffered = false; // muted pre-roll reached PLAYING and was parked at 0:20
+  let pendingReveal = null;
+
+  function onYouTubeIframeAPIReady() {
+    ytPlayer = new YT.Player('yt-player', {
+      videoId: VIDEO_ID,
+      playerVars: {
+        autoplay: 0,
+        loop: 1,
+        playlist: VIDEO_ID,
+        start: 20,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        iv_load_policy: 3,
+        modestbranding: 1,
+        rel: 0
+      },
+      events: {
+        onReady: function(e) {
+          // Pre-buffer the 0:20 segment muted while the splash is showing
+          if (songStarted) return;
+          try {
+            e.target.mute();
+            e.target.seekTo(SONG_START, true);
+            e.target.playVideo();
+          } catch (err) {}
+        },
+        onStateChange: function(e) {
+          if (!songStarted && e.data === YT.PlayerState.PLAYING) {
+            // Buffered and playing (muted): park it at 0:20, ready to go
+            songPrebuffered = true;
+            try {
+              e.target.pauseVideo();
+              e.target.seekTo(SONG_START, true);
+            } catch (err) {}
+            return;
+          }
+          if (songStarted && e.data === YT.PlayerState.PLAYING && pendingReveal) {
+            pendingReveal();
+          }
+        }
+      }
+    });
+  }
+
+  function revealSplash() {
     const splash = document.getElementById('splash');
     if (!splash || splash.classList.contains('hidden')) return;
     splash.classList.add('hidden');
     setTimeout(() => { if (splash.parentNode) splash.remove(); }, 500);
+  }
+
+  function startGame() {
+    if (songStarted) return;
+    songStarted = true;
+    // Start music synchronously inside the user gesture — works on iOS Safari
+    let playingNow = false;
+    if (ytPlayer && ytPlayer.playVideo) {
+      try {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(100);
+        const t = ytPlayer.getCurrentTime();
+        if (Math.abs(t - SONG_START) > 0.75) ytPlayer.seekTo(SONG_START, true);
+        ytPlayer.playVideo();
+        playingNow = ytPlayer.getPlayerState() === YT.PlayerState.PLAYING;
+      } catch (err) {}
+    }
+    if (songPrebuffered || playingNow) {
+      revealSplash();
+    } else {
+      // Hold the splash briefly (max 900ms) so the song hits as the main screen appears
+      let done = false;
+      pendingReveal = () => { if (!done) { done = true; revealSplash(); } };
+      setTimeout(pendingReveal, 900);
+    }
   }
 
 
@@ -976,7 +1072,7 @@
      mapping that image point through the splash's background-size: cover transform. */
   (function () {
     var BG_W = 1280, BG_H = 720;
-    var ROOF_X = 0.684, ROOF_Y = 0.436;   // spot on the flat RV roof (image-normalised)
+    var ROOF_X = 0.684, ROOF_Y = 0.422;   // top edge of the flat RV roof   // spot on the flat RV roof (image-normalised)
     var FEET_X = 0.475, FEET_Y = 202 / 204; // Michael's feet within his sprite frame
     var splash = document.getElementById('splash');
     var michael = document.querySelector('.splash-michael');
@@ -1002,5 +1098,6 @@
   })();
 
 </script>
+<script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>
