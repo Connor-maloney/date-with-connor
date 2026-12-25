@@ -396,8 +396,8 @@
     50%      { text-shadow: 0 0 26px var(--yellow), 0 0 52px #ff8800, 0 0 70px rgba(255,200,0,0.4); }
   }
   @keyframes glowGreen {
-    0%,100% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #000, 0 0 0 8px var(--green), 4px 4px 0 #004d1a, 0 0 18px rgba(0,255,106,0.5); }
-    50%      { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #000, 0 0 0 8px var(--green), 4px 4px 0 #004d1a, 0 0 40px rgba(0,255,106,1), 0 0 70px rgba(0,255,106,0.5); }
+    0%,100% { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #000, 0 0 0 4px var(--green), 2px 2px 0 #004d1a, 0 0 6px rgba(0,255,106,0.45); }
+    50%      { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #000, 0 0 0 4px var(--green), 2px 2px 0 #004d1a, 0 0 8px rgba(0,255,106,0.85), 0 0 12px rgba(0,255,106,0.35); }
   }
   .contact-sub {
     font-size: 7px; color: #000;
@@ -405,7 +405,10 @@
     text-shadow: none;
     margin-top: 14px; letter-spacing: 1px;
     cursor: pointer; text-decoration: none; display: block;
-    padding: 14px 18px;
+    width: calc(100% - 28px);
+    margin-left: auto; margin-right: auto;
+    padding: 14px 8px;
+    white-space: nowrap;
     font-family: 'Press Start 2P', monospace;
     text-transform: uppercase;
     animation: glowGreen 1.2s ease-in-out infinite, blink 0.9s step-end infinite;
@@ -764,7 +767,7 @@
 </div>
 
 
-<div class="top-bar">⚡ INSERT COIN · PRESS START · CHOOSE YOUR DATE ⚡</div>
+<div class="top-bar">⚡ CHOOSE YOUR NIGHT ⚡</div>
 
 <div class="hud">
   <div class="player-info p1">
@@ -778,7 +781,7 @@
   </div>
 </div>
 
-<div class="timer" id="timer">99</div>
+<div class="timer" id="timer">15</div>
 
 <div class="vs-wrap">
   <div class="fighter-card p1-card">
@@ -859,13 +862,21 @@
 <div class="confetti-wrap" id="confettiWrap"></div>
 
 <script>
-  let t = 38;
+  let t = 15;
   const timerEl = document.getElementById('timer');
-  const interval = setInterval(() => {
-    t--;
-    timerEl.textContent = t < 10 ? '0' + t : t;
-    if (t <= 0) { clearInterval(interval); timerEl.textContent = '00'; triggerTimeout(); }
-  }, 600);
+  let interval = null;
+  let timerStarted = false;
+  function startCountdown() {
+    if (timerStarted) return;
+    timerStarted = true;
+    t = 15;
+    timerEl.textContent = '15';
+    interval = setInterval(() => {
+      t--;
+      timerEl.textContent = t < 10 ? '0' + t : t;
+      if (t <= 0) { clearInterval(interval); interval = null; timerEl.textContent = '00'; triggerTimeout(); }
+    }, 1000);
+  }
 
   setTimeout(() => {
     document.getElementById('hb1').style.width = '78%';
@@ -973,6 +984,7 @@
     if (!splash || splash.classList.contains('hidden')) return;
     splash.classList.add('hidden');
     setTimeout(() => { if (splash.parentNode) splash.remove(); }, 500);
+    startCountdown();
   }
 
   function startGame() {
