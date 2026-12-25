@@ -293,20 +293,32 @@
 
   .victory-bg {
     position: fixed; inset: 0; z-index: 0;
+    overflow: hidden; /* clip the oversized desert layer; characters are not inside this element */
     background:
       linear-gradient(rgba(26, 18, 11, 0.72), rgba(26, 18, 11, 0.82)),
-      url('assets/background-desert-rv.webp') center center / cover no-repeat,
       repeating-linear-gradient(45deg, #3a2614 0px, #3a2614 8px, #1a120b 8px, #1a120b 16px);
     image-rendering: pixelated;
-    animation: bgScroll 8s linear infinite;
+  }
+  /* Desert sits on an oversized layer so the pan never reaches the image edge.
+     cover alone has no vertical bleed on these viewports, so a 64px shift exposed the cutoff. */
+  .victory-bg::before {
+    content: '';
+    position: absolute;
+    inset: -28%;
+    background: url('assets/background-desert-rv.webp') center center / cover no-repeat;
+    image-rendering: pixelated;
+    animation: bgScroll 16s ease-in-out infinite alternate;
+    will-change: transform;
   }
   @keyframes bgScroll {
-    from { background-position: 0 0, 0 0; }
-    to   { background-position: 64px 64px, -64px 64px; }
+    from { transform: translate(3.5%, -2.5%); }
+    to   { transform: translate(-3.5%, 2.5%); }
   }
   .victory-bg::after {
     content:''; position:absolute; inset:0;
-    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.22) 3px, rgba(0,0,0,0.22) 4px);
+    background:
+      linear-gradient(rgba(26, 18, 11, 0.72), rgba(26, 18, 11, 0.82)),
+      repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.22) 3px, rgba(0,0,0,0.22) 4px);
     pointer-events:none;
   }
 
